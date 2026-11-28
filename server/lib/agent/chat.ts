@@ -5,7 +5,9 @@ import { createEventStream, type H3Event } from 'h3'
 import { chatInput, contentSchema, type ChatInput, type Content } from '../../../shared/agent/content'
 import {
   type Actor,
+  type AgentRunRow,
   type AgentRuntime,
+  type ConversationItemRow,
   agentRuntime,
   agentError,
   transaction,
@@ -26,8 +28,6 @@ import { addTokenUsage, type RunTokenUsage } from '../../../shared/agent/usage'
 type Execution = Awaited<ReturnType<typeof startRun>>
 type Prepared = Awaited<ReturnType<typeof prepareAgent>>
 type Send = (name: string, data: unknown) => Promise<void>
-// Agent rows come from untyped pg queries.
-type Row = any
 
 async function parseChatRequest(event: H3Event): Promise<{ id: string; input: ChatInput }> {
   const parsedId = z.uuid().safeParse(getRouterParam(event, 'id'))
@@ -90,7 +90,7 @@ function watchRun(runtime: AgentRuntime, runId: string, controller: AbortControl
 async function generateReply(
   runtime: AgentRuntime,
   id: string,
-  run: Row,
+  run: AgentRunRow,
   replyId: string,
   prepared: Prepared,
   signal: AbortSignal,
@@ -142,7 +142,7 @@ async function commitReply(
   runtime: AgentRuntime,
   id: string,
   actor: Actor,
-  run: Row,
+  run: AgentRunRow,
   replyId: string,
   content: Content,
   usage: RunTokenUsage | null,
@@ -178,7 +178,7 @@ async function commitReply(
 // Tells the customer about the handoff, unless the conversation has already
 // moved on: a closed conversation may already have reopened, and the old run
 // must never announce a handoff or append a reply into that new round.
-async function announceHandoff(runtime: AgentRuntime, id: string, actor: Actor, run: Row, send: Send) {
+async function announceHandoff(runtime: AgentRuntime, id: string, actor: Actor, run: AgentRunRow, send: Send) {
   const {
     rows: [current],
   } = await runtime.pool.query('SELECT status,last_seq FROM conversation WHERE id=$1 AND org_id=$2', [id, actor.orgId])
@@ -196,7 +196,7 @@ async function handOffFailedRun(
   runtime: AgentRuntime,
   id: string,
   actor: Actor,
-  run: Row,
+  run: AgentRunRow,
   prepared: Prepared | undefined,
   send: Send,
 ) {
@@ -218,11 +218,11 @@ async function runAgentReply(
   runtime: AgentRuntime,
   actor: Actor,
   id: string,
-  execution: Execution,
+  run: AgentRunRow,
+  item: ConversationItemRow,
   send: Send,
   close: () => Promise<void>,
 ) {
-  const { run, item } = execution
   const replyId = uuidv7()
   const controller = new AbortController()
   const signal = AbortSignal.any([
@@ -268,7 +268,7 @@ export async function streamAgentReply(event: H3Event, actor: Actor) {
   await requestSchedule(event)
   const stream = createEventStream(event)
   const send: Send = (name, data) => stream.push({ event: name, data: JSON.stringify(data) }).catch(() => {})
-  const task = runAgentReply(event, runtime, actor, id, execution, send, () => stream.close())
+  const task = runAgentReply(event, runtime, actor, id, execution.run, execution.item, send, () => stream.close())
   event.context.feedlogAgentTask = task
   event.waitUntil(task)
   setResponseHeader(event, 'Cache-Control', 'no-store')

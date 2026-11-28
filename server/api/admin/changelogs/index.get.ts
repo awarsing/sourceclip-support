@@ -1,4 +1,4 @@
-import { eq, and, desc, sql, or } from 'drizzle-orm'
+import { eq, and, desc, sql, or, type SQL } from 'drizzle-orm'
 import { changelog, user } from '#layers/feedlog/server/db/schemas'
 
 // GET /api/admin/changelogs — Admin list. Any org member can read; mutation
@@ -17,7 +17,7 @@ export default defineEventHandler(async (event) => {
 
   const db = useDB()
 
-  const conditions: any[] = [eq(changelog.orgId, orgId)]
+  const conditions: (SQL | undefined)[] = [eq(changelog.orgId, orgId)]
   if (status) conditions.push(eq(changelog.status, status))
   if (search && search.length >= 1) {
     conditions.push(

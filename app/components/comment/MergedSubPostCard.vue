@@ -25,10 +25,9 @@ async function loadComments() {
   if (!start) return
   loaded.value = start.state
   try {
-    const res = await useApiFetch<{ data: any[]; pagination: { nextCursor: string | null } }>(
-      `/api/posts/${post.value.id}/comments`,
-      { params: commentPageParams(start.cursor) },
-    )
+    const res = await useApiFetch<CursorPaginatedList<CommentItem>>(`/api/posts/${post.value.id}/comments`, {
+      params: commentPageParams(start.cursor),
+    })
     loaded.value = { ...appendCommentPage(loaded.value.data, res), loading: false }
   } catch {
     loaded.value = { ...loaded.value, loading: false }

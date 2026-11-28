@@ -30,13 +30,12 @@ async function loadMoreSubComments() {
   if (page) await fetchSubComments(page)
 }
 
-async function fetchSubComments(page: { postId: string; cursor: string; previous: any[] }) {
+async function fetchSubComments(page: { postId: string; cursor: string; previous: CommentItem[] }) {
   loadingMore.value = true
   try {
-    const res = await useApiFetch<{ data: any[]; pagination: { nextCursor: string | null } }>(
-      `/api/posts/${page.postId}/comments`,
-      { params: commentPageParams(page.cursor) },
-    )
+    const res = await useApiFetch<CursorPaginatedList<CommentItem>>(`/api/posts/${page.postId}/comments`, {
+      params: commentPageParams(page.cursor),
+    })
     extraSubComments.value[page.postId] = appendCommentPage(page.previous, res)
   } finally {
     loadingMore.value = false

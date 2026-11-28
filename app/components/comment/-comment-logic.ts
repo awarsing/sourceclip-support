@@ -1,6 +1,7 @@
 // Pure rules for the comment components. The leading dash keeps Nuxt from
 // registering this module as a component (ignorePrefix).
 import type { CommentItem } from '../../../shared/types/comment'
+import type { CursorPaginatedList } from '../../../shared/types/pagination'
 
 type MergedPost = NonNullable<CommentItem['mergedPost']>
 
@@ -66,7 +67,7 @@ export function replyToName(
 }
 
 export interface CommentPage {
-  data: any[]
+  data: CommentItem[]
   cursor: string | null
 }
 
@@ -75,7 +76,7 @@ export interface LoadingCommentPage extends CommentPage {
 }
 
 /** First-level comments of a merged post plus the pages loaded after them. */
-export function mergedSubComments(mp: MergedPost | undefined, extra: Record<string, CommentPage>): any[] {
+export function mergedSubComments(mp: MergedPost | undefined, extra: Record<string, CommentPage>): CommentItem[] {
   if (!mp) return []
   return [...mp.comments.data, ...(extra[mp.post.id]?.data ?? [])]
 }
@@ -93,17 +94,14 @@ export function nextMergedPage(
   mp: MergedPost | undefined,
   extra: Record<string, CommentPage>,
   loading: boolean,
-): { postId: string; cursor: string; previous: any[] } | null {
+): { postId: string; cursor: string; previous: CommentItem[] } | null {
   if (!mp || loading) return null
   const loaded = extra[mp.post.id]
   const cursor = loaded?.cursor ?? mp.comments.pagination.nextCursor
   return cursor ? { postId: mp.post.id, cursor, previous: loaded?.data ?? [] } : null
 }
 
-export function appendCommentPage(
-  previous: any[],
-  page: { data: any[]; pagination: { nextCursor: string | null } },
-): CommentPage {
+export function appendCommentPage(previous: CommentItem[], page: CursorPaginatedList<CommentItem>): CommentPage {
   return { data: [...previous, ...page.data], cursor: page.pagination.nextCursor }
 }
 

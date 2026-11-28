@@ -2,7 +2,7 @@
 // the sort value `s` and the row id of the last item on a page, as base64url JSON.
 
 export interface ListCursor {
-  s: any
+  s: unknown
   id: string
 }
 

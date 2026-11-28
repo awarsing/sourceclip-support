@@ -4,7 +4,15 @@ import { z } from 'zod'
 import { pageInput } from '../../../shared/inbox/schemas'
 import { handling } from '../../../shared/inbox/state'
 import { readItemPage } from '../inbox/item-page'
-import { type Actor, agentRuntime, agentError, transaction, publicItem, publicRun } from './runtime'
+import {
+  type Actor,
+  type ConversationItemRow,
+  agentRuntime,
+  agentError,
+  transaction,
+  publicItem,
+  publicRun,
+} from './runtime'
 
 // Read-only ownership check; the scheduler owns abandoned executions.
 const OWNED_SCOPE =
@@ -18,7 +26,11 @@ function parseItemsRequest(event: H3Event) {
   return { id: id.data, page: page.data }
 }
 
-async function readItemRuns(client: PoolClient, id: string, items: Record<string, any>[]) {
+async function readItemRuns(
+  client: PoolClient,
+  id: string,
+  items: Pick<ConversationItemRow, 'id' | 'author_type' | 'agent_run_id'>[],
+) {
   const { rows } = await client.query(
     `SELECT * FROM agent_run WHERE conversation_id=$1 AND (trigger_item_id=ANY($2::text[]) OR id=ANY($3::uuid[])) ORDER BY started_at,id`,
     [

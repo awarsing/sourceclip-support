@@ -20,7 +20,8 @@ export default defineNitroPlugin((nitroApp) => {
     const duration = typeof startTime === 'number' ? Date.now() - startTime : 0
     const method = event ? getMethod(event) : '-'
     const path = event?.path || '-'
-    const status = (error as any).statusCode || 500
+    const statusCode = 'statusCode' in error ? error.statusCode : undefined
+    const status = statusCode || 500
 
     console.error(`[access] ${method} ${path} ${status} ${duration}ms - ${error.message}`)
   })
