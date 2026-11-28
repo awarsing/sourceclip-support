@@ -45,7 +45,7 @@ export function resolveBlobProvider(): BlobProvider {
 export const blobStorage: BlobStorage = new Proxy({} as BlobStorage, {
   get(_, prop) {
     const instance = resolveBlobProvider().storage
-    const value = (instance as any)[prop]
+    const value: unknown = Reflect.get(instance, prop)
     return typeof value === 'function' ? value.bind(instance) : value
   },
 })

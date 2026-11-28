@@ -6,7 +6,9 @@
     "modules/*/module.ts",
     "server/tasks/**/*.ts",
     "server/lib/agent/pg-native-unavailable.cjs",
-    "server/lib/inbox/vercel-queue-unavailable.ts"
+    "server/lib/inbox/vercel-queue-unavailable.ts",
+    "tests/*.test.ts",
+    "tests/*.test.mjs"
   ],
   "ignoreExports": [{ "file": "app/components/ui/*/index.ts", "exports": ["*"] }],
   "ignorePatterns": [".nuxt/**", ".output/**", "coverage/**"],

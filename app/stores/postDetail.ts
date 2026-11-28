@@ -344,7 +344,13 @@ export const usePostDetailStore = defineStore('postDetail', () => {
     const p = posts.value[slug]
     if (!p) return
     const endpoint = isAdmin ? `/api/admin/posts/${p.id}` : `/api/posts/${p.id}`
-    const res = await useApiFetch<any>(endpoint, { method: 'PATCH', body: data })
+    const res = await useApiFetch<Pick<PostDetail, 'title' | 'content' | 'status' | 'boardId' | 'updatedAt'>>(
+      endpoint,
+      {
+        method: 'PATCH',
+        body: data,
+      },
+    )
     if (res.title) p.title = res.title
     if (res.content !== undefined) p.content = res.content
     if (res.status) p.status = res.status

@@ -5,7 +5,7 @@ import { assertConversationImage } from '../lib/inbox/attachments'
 // Staff replies (POST /api/admin/inbox/conversations/:id/replies).
 
 interface ReplyQueryPool {
-  query(text: string, values: unknown[]): Promise<{ rows: Record<string, any>[] }>
+  query(text: string, values: unknown[]): Promise<{ rows: Record<string, unknown>[] }>
 }
 
 const MAX_REPLY_IMAGE_BYTES = 16 * 1024 * 1024
@@ -43,8 +43,9 @@ export async function findReplyEmailState(pool: ReplyQueryPool, itemId: string) 
   )
   if (!task) return null
   return {
-    status: task.result ?? 'pending',
-    deliveryMode: task.delivery_mode,
+    // scheduled_task.result is nullable text; delivery_mode is NOT NULL text.
+    status: typeof task.result === 'string' ? task.result : 'pending',
+    deliveryMode: typeof task.delivery_mode === 'string' ? task.delivery_mode : undefined,
     canRetry: task.status === 'done' && task.result === 'failed' && !task.manual_retry,
   }
 }

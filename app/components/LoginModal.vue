@@ -2,6 +2,7 @@
 import { toast } from 'vue-sonner'
 import {
   type LoginModalState,
+  PASSWORD_MIN_LENGTH,
   oauthCallbackURL,
   resolveLoginState,
   sessionEmail,
@@ -312,26 +313,47 @@ const showPassword = ref(false)
       />
       <LoginEmailStep
         v-else-if="state === 'sign-in-email'"
-        v-model:email="form.email"
-        v-model:password="form.password"
-        v-model:show-password="showPassword"
         :title="signInEmailTitle"
         :description="reasonText"
         :has-o-auth="hasOAuth"
         :loading="loading"
         @submit="handleSignIn"
         @switch="switchTo"
-      />
+      >
+        <LoginCredentialFields
+          v-model:email="form.email"
+          v-model:password="form.password"
+          v-model:show-password="showPassword"
+          id-prefix="signin"
+          :password-placeholder="$t('auth.signInEmail.passwordPlaceholder')"
+        >
+          <template #password-action>
+            <button
+              type="button"
+              class="text-xs text-muted-foreground hover:text-primary transition-colors"
+              @click="switchTo('forgot-password')"
+            >
+              {{ $t('auth.forgot.title') }}
+            </button>
+          </template>
+        </LoginCredentialFields>
+      </LoginEmailStep>
       <LoginSignUpStep
         v-else-if="state === 'sign-up-email'"
         v-model:name="form.name"
-        v-model:email="form.email"
-        v-model:password="form.password"
-        v-model:show-password="showPassword"
         :loading="loading"
         @submit="handleSignUp"
         @sign-in="switchTo('sign-in')"
-      />
+      >
+        <LoginCredentialFields
+          v-model:email="form.email"
+          v-model:password="form.password"
+          v-model:show-password="showPassword"
+          id-prefix="signup"
+          :password-placeholder="$t('auth.passwordMinHint')"
+          :minlength="PASSWORD_MIN_LENGTH"
+        />
+      </LoginSignUpStep>
       <LoginVerifyStep
         v-else-if="state === 'verify-email'"
         :email="form.email"

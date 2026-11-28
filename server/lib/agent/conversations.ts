@@ -5,14 +5,21 @@ import { uuidv7 } from 'uuidv7'
 import type { ChatInput } from '../../../shared/agent/content'
 import { eventItem, recoverLocked, type ConversationRow } from '../inbox/service'
 import { handling } from '../../../shared/inbox/state'
-import { agentError, appendItem, lockConversation, transaction, type AgentRuntime, type Actor } from './runtime'
+import {
+  agentError,
+  appendItem,
+  lockConversation,
+  transaction,
+  type AgentRunRow,
+  type AgentRuntime,
+  type Actor,
+  type ConversationItemRow,
+} from './runtime'
 
 type SendInput = Extract<ChatInput, { action: 'send' }>
-// Rows come from untyped pg queries.
-type Row = any
 
 // Locks the conversation, creating it for a first send.
-async function lockForRun(client: PoolClient, id: string, actor: Actor, input: ChatInput): Promise<Row> {
+async function lockForRun(client: PoolClient, id: string, actor: Actor, input: ChatInput): Promise<ConversationRow> {
   // Serializes concurrent first sends before there is a row to lock.
   await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))', [id])
   if (input.action === 'send') {
@@ -30,7 +37,7 @@ async function lockForRun(client: PoolClient, id: string, actor: Actor, input: C
   return conversation
 }
 
-function isSameMessage(existing: Row, actor: Actor, message: SendInput['message']) {
+function isSameMessage(existing: ConversationItemRow, actor: Actor, message: SendInput['message']) {
   return (
     existing.author_type === 'customer' &&
     existing.author_user_id === actor.customerId &&
@@ -45,8 +52,8 @@ function replay(
   input: ChatInput,
   actor: Actor,
   triggerId: string,
-  duplicate: Row | undefined,
-  existing: Row | undefined,
+  duplicate: AgentRunRow | undefined,
+  existing: ConversationItemRow | undefined,
 ) {
   if (input.action === 'send' && existing && !isSameMessage(existing, actor, input.message)) {
     agentError(409, 'idempotency_conflict', 'Message ID belongs to different content')
@@ -54,6 +61,8 @@ function replay(
   if (duplicate) {
     if (duplicate.trigger_item_id !== triggerId)
       agentError(409, 'idempotency_conflict', 'Request key belongs to another message')
+    // agent_run.trigger_item_id references conversation_item, so the replayed run's item exists.
+    if (!existing) throw new Error('Replayed run has no trigger item')
     return { run: duplicate, item: existing }
   }
   if (input.action === 'send' && existing) return { run: null, item: existing }
@@ -61,8 +70,8 @@ function replay(
 }
 
 // Recovers an expired run and reopens a closed conversation for a new send.
-async function prepareConversation(client: PoolClient, id: string, conversation: Row, input: ChatInput) {
-  if (await recoverLocked(client, conversation as ConversationRow)) {
+async function prepareConversation(client: PoolClient, id: string, conversation: ConversationRow, input: ChatInput) {
+  if (await recoverLocked(client, conversation)) {
     conversation = (await client.query('SELECT * FROM conversation WHERE id=$1', [id])).rows[0]
   }
   if (input.action === 'retry' && conversation.status !== 'ai_handling')
@@ -85,7 +94,12 @@ async function prepareConversation(client: PoolClient, id: string, conversation:
   return conversation
 }
 
-async function assertRetryable(client: PoolClient, id: string, triggerId: string, item: Row | undefined) {
+async function assertRetryable(
+  client: PoolClient,
+  id: string,
+  triggerId: string,
+  item: ConversationItemRow | undefined,
+): Promise<ConversationItemRow> {
   const {
     rows: [last],
   } = await client.query(
@@ -98,6 +112,7 @@ async function assertRetryable(client: PoolClient, id: string, triggerId: string
   )
   if (!item || last?.id !== item.id || last.author_type !== 'customer' || completed)
     agentError(409, 'retry_not_allowed', 'Only the latest unanswered message can be retried')
+  return item
 }
 
 async function appendCustomerMessage(client: PoolClient, id: string, actor: Actor, message: SendInput['message']) {
@@ -120,15 +135,14 @@ async function triggerItem(
   actor: Actor,
   input: ChatInput,
   triggerId: string,
-  existing: Row | undefined,
-) {
+  existing: ConversationItemRow | undefined,
+): Promise<ConversationItemRow> {
   if (input.action === 'send') return appendCustomerMessage(client, id, actor, input.message)
-  await assertRetryable(client, id, triggerId, existing)
-  return existing
+  return assertRetryable(client, id, triggerId, existing)
 }
 
 // Staff own the conversation: the message waits for them instead of the AI.
-async function routeToStaff(client: PoolClient, id: string, conversation: Row, item: Row | undefined) {
+async function routeToStaff(client: PoolClient, id: string, conversation: ConversationRow, item: ConversationItemRow) {
   if (conversation.status !== 'open') {
     await eventItem(client, id, {
       kind: 'customer_resumed',
@@ -149,16 +163,16 @@ async function queueRun(
   id: string,
   triggerId: string,
   idempotencyKey: string,
-  item: Row | undefined,
+  item: ConversationItemRow,
 ) {
   await client.query('UPDATE conversation SET state_due_at=NULL WHERE id=$1', [id])
   await syncConversationTask(client, id)
-  const {
-    rows: [run],
-  } = await client.query(
-    "INSERT INTO agent_run (id,conversation_id,trigger_item_id,idempotency_key,deadline_at) VALUES ($1,$2,$3,$4,now()+interval '120 seconds') RETURNING *",
-    [uuidv7(), id, triggerId, idempotencyKey],
-  )
+  const run: AgentRunRow = (
+    await client.query(
+      "INSERT INTO agent_run (id,conversation_id,trigger_item_id,idempotency_key,deadline_at) VALUES ($1,$2,$3,$4,now()+interval '120 seconds') RETURNING *",
+      [uuidv7(), id, triggerId, idempotencyKey],
+    )
+  ).rows[0]
   await syncRunTask(client, run.id)
   return {
     run,

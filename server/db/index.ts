@@ -2,6 +2,7 @@ import postgres from 'postgres'
 import { drizzle } from 'drizzle-orm/postgres-js'
 import { consola } from 'consola'
 import * as schema from './schemas/index'
+import { hyperdriveConnectionString } from './hyperdrive'
 
 const logger = consola.withTag('db')
 
@@ -19,9 +20,7 @@ const transform = { undefined: null }
 // CF Workers: create fresh connection per request — Hyperdrive manages pooling server-side,
 // cached postgres-js connections may go stale between Worker invocations
 function hyperdriveDb(): DB {
-  const binding = (globalThis as any).__env__?.POSTGRES || (globalThis as any).POSTGRES
-  if (!binding) throw new Error('POSTGRES Hyperdrive binding not found')
-  return drizzle(postgres(binding.connectionString, { prepare: false, transform }), { schema })
+  return drizzle(postgres(hyperdriveConnectionString(), { prepare: false, transform }), { schema })
 }
 
 // Node.js (Docker/Vercel): singleton — persistent process, connection pool is long-lived
