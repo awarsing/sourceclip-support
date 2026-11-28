@@ -8,10 +8,6 @@ defineProps<{
   loading: boolean
 }>()
 
-const email = defineModel<string>('email', { required: true })
-const password = defineModel<string>('password', { required: true })
-const showPassword = defineModel<boolean>('showPassword', { required: true })
-
 const emit = defineEmits<{
   submit: []
   switch: [target: LoginModalState]
@@ -21,25 +17,8 @@ const emit = defineEmits<{
 <template>
   <LoginStepHeader :title="title" :description="description" />
   <form class="space-y-4 pt-2" @submit.prevent="emit('submit')">
-    <LoginEmailField id="signin-email" v-model="email" />
-    <div class="space-y-2">
-      <div class="flex items-center justify-between">
-        <label class="text-sm font-medium" for="signin-password">{{ $t('common.password') }}</label>
-        <button
-          type="button"
-          class="text-xs text-muted-foreground hover:text-primary transition-colors"
-          @click="emit('switch', 'forgot-password')"
-        >
-          {{ $t('auth.forgot.title') }}
-        </button>
-      </div>
-      <PasswordInput
-        id="signin-password"
-        v-model="password"
-        v-model:visible="showPassword"
-        :placeholder="$t('auth.signInEmail.passwordPlaceholder')"
-      />
-    </div>
+    <!-- LoginCredentialFields, bound by the modal that owns the form state -->
+    <slot />
     <FormSubmitButton :loading="loading">{{ $t('common.signIn') }}</FormSubmitButton>
   </form>
 
