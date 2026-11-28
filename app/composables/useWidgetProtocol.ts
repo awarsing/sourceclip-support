@@ -12,6 +12,11 @@ export type WidgetOutboundType =
   | 'page-context-request'
   | 'resume-state'
 
+// A field of a host message payload, which can be any structured-clone value.
+function payloadField(payload: unknown, key: string): unknown {
+  return typeof payload === 'object' && payload !== null ? Reflect.get(payload, key) : undefined
+}
+
 export function useWidgetProtocol() {
   const route = useRoute()
   const embedded = ref(false)
@@ -43,28 +48,30 @@ export function useWidgetProtocol() {
 
   // The payload of a protocol message from the embedding page, or null for
   // anything else: another window, another origin or another protocol version.
-  function hostMessage(event: MessageEvent): { type: unknown; payload: any } | null {
+  function hostMessage(event: MessageEvent): { type: unknown; payload: unknown } | null {
     if (!embedded.value || event.source !== window.parent || event.origin !== parentOrigin.value) return null
     return event.data?.v === PROTOCOL_VERSION ? { type: event.data.type, payload: event.data.payload } : null
   }
 
-  function applyInit(payload: any, origin: string) {
+  function applyInit(payload: unknown, origin: string) {
     const source = pageContext.safeParse({ origin })
     hostOrigin.value = source.success ? (source.data.origin ?? null) : null
-    supportsPageContext.value = payload?.capabilities?.pageContext === true
-    if (payload?.resumeState !== undefined) restoreState?.(payload.resumeState)
+    supportsPageContext.value = payloadField(payloadField(payload, 'capabilities'), 'pageContext') === true
+    const resumeState = payloadField(payload, 'resumeState')
+    if (resumeState !== undefined) restoreState?.(resumeState)
   }
 
-  function answerResumeRequest(payload: any) {
-    if (typeof payload?.requestId === 'string' && captureState)
-      send('resume-state', { requestId: payload.requestId, state: captureState() })
+  function answerResumeRequest(payload: unknown) {
+    const requestId = payloadField(payload, 'requestId')
+    if (typeof requestId === 'string' && captureState) send('resume-state', { requestId, state: captureState() })
   }
 
-  function applyTheme(payload: any) {
-    if (['light', 'dark', 'auto'].includes(payload?.theme)) theme.value = payload.theme
+  function applyTheme(payload: unknown) {
+    const requested = payloadField(payload, 'theme')
+    if (requested === 'light' || requested === 'dark' || requested === 'auto') theme.value = requested
   }
 
-  const hostHandlers = new Map<unknown, (payload: any, origin: string) => void>([
+  const hostHandlers = new Map<unknown, (payload: unknown, origin: string) => void>([
     ['init', applyInit],
     ['resume-state-request', answerResumeRequest],
     ['set-theme', applyTheme],
@@ -97,8 +104,8 @@ export function useWidgetProtocol() {
       }
       const receive = (event: MessageEvent) => {
         const message = hostMessage(event)
-        if (message?.type !== 'page-context' || message.payload?.requestId !== requestId) return
-        const parsed = pageContext.safeParse(message.payload.context)
+        if (message?.type !== 'page-context' || payloadField(message.payload, 'requestId') !== requestId) return
+        const parsed = pageContext.safeParse(payloadField(message.payload, 'context'))
         finish(parsed.success ? { ...parsed.data, ...source } : source)
       }
       // A capable host can still fail to respond; context must not block sending.

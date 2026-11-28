@@ -1,8 +1,1 @@
-[
-  {
-    "id": "GHSA-fc5q-39xc-vjpf",
-    "package": "picomatch",
-    "reason": "Owner approved a support-repository exception on 2026-11-18 through 2026-11-24 while no patched release is available. The advisory affects picomatch through 4.0.7. Runtime unreachability has not been proven; this is explicit temporary risk acceptance, not a claim of safety. Track resolution with SourceClip issue 215; do not extend the deadline without a new owner decision.",
-    "reviewBy": "2026-11-24"
-  }
-]
+[]

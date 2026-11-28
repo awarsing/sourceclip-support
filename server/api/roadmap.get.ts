@@ -1,4 +1,4 @@
-import { eq, and, desc, sql, inArray, isNull } from 'drizzle-orm'
+import { eq, and, desc, sql, inArray, isNull, type SQL } from 'drizzle-orm'
 import { post, user } from '#layers/feedlog/server/db/schemas'
 
 const ROADMAP_STATUSES = ['planned', 'in_progress', 'done'] as const
@@ -26,7 +26,7 @@ export default defineEventHandler(async (event): Promise<RoadmapResponse> => {
 
   // Query 1: UNION ALL — top 20 per status by votes
   const statusQueries = ROADMAP_STATUSES.map((status) => {
-    const conditions: any[] = [eq(post.orgId, orgId), eq(post.status, status), isNull(post.mergedTo)]
+    const conditions: SQL[] = [eq(post.orgId, orgId), eq(post.status, status), isNull(post.mergedTo)]
     if (boardCondition) conditions.push(boardCondition)
 
     return db
@@ -39,7 +39,7 @@ export default defineEventHandler(async (event): Promise<RoadmapResponse> => {
   })
 
   // Query 2: counts per status
-  const countConditions: any[] = [
+  const countConditions: SQL[] = [
     eq(post.orgId, orgId),
     inArray(post.status, [...ROADMAP_STATUSES]),
     isNull(post.mergedTo),

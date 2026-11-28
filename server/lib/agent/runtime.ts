@@ -8,6 +8,9 @@ import type { Content, PageContext } from '../../../shared/agent/content'
 import { stripMarkdown } from '../../../shared/utils/markdown'
 import { CONVERSATION_RETENTION_DEFAULT_DAYS } from '../../../shared/constants/conversation'
 import { HANDOFF_NOTICE } from '../../../shared/inbox/state'
+import type { RunTokenUsage } from '../../../shared/agent/usage'
+import type { ConversationRow } from '../inbox/service'
+import { hyperdriveConnectionString } from '../../db/hyperdrive'
 
 function initialize(connectionString: string, worker = false) {
   const options = { connectionString, connectionTimeoutMillis: 10000, statement_timeout: 20000 }
@@ -41,16 +44,6 @@ export type AgentRuntime = ReturnType<typeof initialize>
 let nodeRuntime: AgentRuntime | undefined
 
 const onCloudflare = () => import.meta.preset === 'cloudflare-module' || import.meta.preset === 'cloudflare-pages'
-
-function hyperdriveConnectionString(): string {
-  const scope = globalThis as typeof globalThis & {
-    __env__?: { POSTGRES?: { connectionString: string } }
-    POSTGRES?: { connectionString: string }
-  }
-  const binding = scope.__env__?.POSTGRES || scope.POSTGRES
-  if (!binding) throw new Error('POSTGRES Hyperdrive binding not found')
-  return binding.connectionString
-}
 
 // Hyperdrive sockets belong to one Worker invocation.
 function invocationRuntime(event: H3Event): AgentRuntime {
@@ -126,7 +119,7 @@ export async function transaction<T>(
 export async function lockConversation(client: PoolClient, id: string, actor: Actor, allowEmpty = false) {
   const {
     rows: [row],
-  } = await client.query(
+  } = await client.query<ConversationRow>(
     `SELECT * FROM conversation WHERE id=$1 AND org_id=$2 AND user_id=$3
     AND last_message_at > now()-make_interval(days=>$4) AND (last_seq>0 OR $5) FOR UPDATE`,
     [id, actor.orgId, actor.customerId, actor.retentionDays, allowEmpty],
@@ -182,6 +175,31 @@ export async function appendItem(
     ],
   )
   return item
+}
+// conversation_item and agent_run rows as pg returns them; bigint columns may arrive as strings.
+export type ConversationItemRow = {
+  id: string
+  conversation_id: string
+  seq: string | number
+  author_type: 'customer' | 'agent' | 'staff' | 'system'
+  author_user_id: string | null
+  content: Content
+  context: PageContext | null
+  agent_run_id: string | null
+  request_hash: string | null
+  created_at: Date
+}
+export type AgentRunRow = {
+  id: string
+  conversation_id: string
+  trigger_item_id: string
+  idempotency_key: string
+  status: 'running' | 'completed' | 'failed' | 'cancelled'
+  error: string | null
+  started_at: Date
+  deadline_at: Date
+  finished_at: Date | null
+  usage: RunTokenUsage | null
 }
 export function publicItem(item: Record<string, unknown>) {
   if (item.author_type === 'system') {

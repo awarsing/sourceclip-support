@@ -1,12 +1,7 @@
 <script setup lang="ts">
-import { PASSWORD_MIN_LENGTH } from '~/lib/auth-forms'
-
 defineProps<{ loading: boolean }>()
 
 const name = defineModel<string>('name', { required: true })
-const email = defineModel<string>('email', { required: true })
-const password = defineModel<string>('password', { required: true })
-const showPassword = defineModel<boolean>('showPassword', { required: true })
 
 const emit = defineEmits<{ submit: []; signIn: [] }>()
 </script>
@@ -24,17 +19,8 @@ const emit = defineEmits<{ submit: []; signIn: [] }>()
         required
       />
     </div>
-    <LoginEmailField id="signup-email" v-model="email" />
-    <div class="space-y-2">
-      <label class="text-sm font-medium" for="signup-password">{{ $t('common.password') }}</label>
-      <PasswordInput
-        id="signup-password"
-        v-model="password"
-        v-model:visible="showPassword"
-        :placeholder="$t('auth.passwordMinHint')"
-        :minlength="PASSWORD_MIN_LENGTH"
-      />
-    </div>
+    <!-- LoginCredentialFields, bound by the modal that owns the form state -->
+    <slot />
     <FormSubmitButton :loading="loading">{{ $t('common.signUp') }}</FormSubmitButton>
   </form>
 
