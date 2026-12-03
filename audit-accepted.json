@@ -1,1 +1,26 @@
-[]
+[
+  {
+    "id": "GHSA-qxr8-q827-836c",
+    "package": "glob",
+    "reason": "Owner accepted on 2026-12-03 through 2027-02-01 (PUB-288). Only glob 14.0.6+ (a new major) is patched, and its consumers here pin glob 13. Reached through . > vue-sonner > nuxt > @nuxt/nitro-server > nitropack > @vercel/nft. Same exception as the platform repo's audit-accepted.json.",
+    "reviewBy": "2027-02-01"
+  },
+  {
+    "id": "GHSA-cf2h-pxjq-68xw",
+    "package": "minimatch",
+    "reason": "Owner accepted on 2026-12-03 through 2027-02-01 (PUB-288). Only minimatch 11.0.8+ (a new major) is patched, and its consumers here pin an older major. Reached through . > vue-sonner > nuxt > @nuxt/nitro-server > nitropack > archiver > readdir-glob. Same exception as the platform repo's audit-accepted.json.",
+    "reviewBy": "2027-02-01"
+  },
+  {
+    "id": "GHSA-c859-jr93-m5j4",
+    "package": "minimatch",
+    "reason": "Owner accepted on 2026-12-03 through 2027-02-01 (PUB-288). Only minimatch 11.0.8+ (a new major) is patched, and its consumers here pin an older major. Reached through . > vue-sonner > nuxt > @nuxt/nitro-server > nitropack > archiver > readdir-glob. Same exception as the platform repo's audit-accepted.json.",
+    "reviewBy": "2027-02-01"
+  },
+  {
+    "id": "GHSA-hqmv-qgp3-jx75",
+    "package": "minimatch",
+    "reason": "Owner accepted on 2026-12-03 through 2027-02-01 (PUB-288). Only minimatch 11.0.8+ (a new major) is patched, and its consumers here pin an older major. Reached through . > vue-sonner > nuxt > @nuxt/nitro-server > nitropack > archiver > readdir-glob. Same exception as the platform repo's audit-accepted.json.",
+    "reviewBy": "2027-02-01"
+  }
+]
