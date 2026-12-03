@@ -49,7 +49,7 @@ overrides:
   zod@>=4.0.0 <4.6.6: ^4.6.6
   # Advisory fixes (2026-11-18 audit), at the versions the SourceClip gate already
   # runs. Each version cleared the 24-hour cooldown.
-  node-forge@<1.4.1: 1.4.3
+  node-forge@<1.4.1: 1.4.4 # PUB-288: raised from 1.4.3
   glob@>=9.0.0 <14.0.2: 14.0.4
   minimatch@>=7.0.0 <11.0.1: 11.0.5
   fast-xml-parser@<5.12.0: 5.12.1
@@ -60,6 +60,16 @@ overrides:
   '@intlify/core-base@>=11.0.0 <11.4.21': 11.4.21
   '@intlify/message-compiler@>=11.0.0 <11.4.21': 11.4.21
   '@intlify/shared@>=11.0.0 <11.4.21': 11.4.21
+  # PUB-288: GHSA-ghv9-86vm-4v8m.
+  'cross-spawn@>=7.0.0 <7.1.0': 7.1.0
+  # PUB-288: GHSA-37g9-w4hg-h9qr.
+  'ws@>=8.0.0 <8.23.0': 8.23.0
+  # PUB-288: node-forge advisories through GHSA-w73w-hhm4-q25p.
+  'node-forge@<1.4.4': 1.4.4
+  # PUB-288: GHSA-6jpm-p5cq-9q44.
+  'terser@>=5.0.0 <5.51.3': 5.51.3
+  # PUB-288: node-tar 7.x has no fix for most advisories; 8.0.2 loads under @mapbox/node-pre-gyp 2.0.3 (checked 2026-12-03).
+  'tar@>=7.0.0 <8.0.2': 8.0.2
 
 packageExtensions:
   # nuxt-schema-org 5 and @unhead/schema-org 2 peer on @unhead/vue ^2. nuxt-og-image 5
