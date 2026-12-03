@@ -4,8 +4,7 @@ This file provides guidance to coding agents (Claude Code, Cursor, Codex, Copilo
 
 ## Issue Tracker (Linear)
 
-Work on this support site is tracked in Linear: team Source (`SRC`), project
-**SourceClip**, label **Support site**, through the `linear` MCP server. Follow
+Work on this support site is tracked in Linear: team SourceClip Support (`SCS`), through the `linear` MCP server. Follow
 the issue rules in the platform `AGENTS.md` (**Issue Tracker: Linear**). The
 app's own public roadmap and feedback posts are product content for SourceClip
 users, not the internal issue tracker.
